@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import matplotlib.pyplot as plt
+from collections import Counter
 
 base = Path("/home/elgin-dev/project/VAQ/dataset/CLEVR_sample_500_fixed")
 
@@ -34,16 +35,10 @@ images = sorted(img_folder.glob("*.png"))
 
 if images:
     img_path = images[0]
-
-    # Read image
     img = plt.imread(img_path)
-
-    # Display image
     plt.imshow(img)
     plt.title(img_path.name)
     plt.axis("off")
-
-    # Display for 4 seconds
     plt.show(block=False)
     plt.pause(4)
     plt.close()
@@ -77,6 +72,42 @@ for split in ["train", "val", "test"]:
             print("Question:", questions[0].get("question"))
             print("Answer:", questions[0].get("answer"))
             print("Image:", questions[0].get("image_filename"))
+        
+        answers = [
+        str(q["answer"])
+        for q in questions
+        if "answer" in q and q["answer"] is not None
+    ]
 
-    else:
+    if not answers:
+        print(f"{split}: No answers available")
+        continue
+
+  
+    answer_counts = Counter(answers)
+
+    print(f"\n{split.upper()} ANSWER DISTRIBUTION")
+    print("Total answers:", len(answers))
+    print("Unique answers:", len(answer_counts))
+
+    for answer, count in answer_counts.most_common(10):
+        print(f"{answer}: {count}")
+
+    top_answers = answer_counts.most_common(10)
+
+    labels = [answer for answer, count in top_answers]
+    values = [count for answer, count in top_answers]
+
+    plt.figure(figsize=(10, 5))
+    plt.bar(labels, values)
+
+    plt.xlabel("Answers")
+    plt.ylabel("Frequency")
+    plt.title(f"{split.upper()} - Top 10 Answer Distribution")
+
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.show()
+
+else:
         print(f"{split}: Questions file not found")
