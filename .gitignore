@@ -16,3 +16,4 @@ out_lora_r8_qv_4ep/
 out_lora_r16_all_4ep/
 data/
 dataset/
+test.py
