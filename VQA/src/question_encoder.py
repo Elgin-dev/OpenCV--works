@@ -9,3 +9,13 @@ def encode_question(question, vocab):
     ]
 
     return encoded
+
+def pad_sequence(encoded, max_length):
+    length = len(encoded)
+    if length < max_length:
+        padded = encoded + [0] * (max_length - length)
+    elif length > max_length:
+        padded = encoded[:max_length]
+    else:
+        padded = encoded
+    return padded
