@@ -1,11 +1,28 @@
+
 import json
 import numpy as np
+from pathlib import Path
 
-def tokenize(dat):
-    text = dat["question"].lower()
-    text = text.replace("?", "").replace(";", "")
-    return text.split()
 
+# ------------------------------------------------
+# 1. Tokenization
+# ------------------------------------------------
+
+def tokenize(question):
+
+    text = question["question"].lower()
+
+    for punctuation in ["?", ";", ",", "."]:
+        text = text.replace(punctuation, "")
+
+    tokens = text.split()
+
+    return tokens
+
+
+# ------------------------------------------------
+# 2. Build Vocabulary
+# ------------------------------------------------
 
 def build_vocab(questions):
 
@@ -23,33 +40,90 @@ def build_vocab(questions):
     }
 
     for word in unique_words:
-        vocab[word] = len(vocab)
+        if word not in vocab:
+            vocab[word] = len(vocab)
 
     return vocab
 
 
-data = "/home/elgin-dev/project/VAQ/dataset/CLEVR_sample_500_fixed/questions/CLEVR_train_questions.json"
+# ------------------------------------------------
+# 3. Load Training Questions
+# ------------------------------------------------
 
-with open(data, "r") as file:
-    d = json.load(file)
+def load_questions(json_path):
 
-questions = d["questions"]
+    with open(json_path, "r") as file:
+        data = json.load(file)
 
-vocab = build_vocab(questions)
-
-print("Vocabulary size:", len(vocab))
-print("Vocabulary:", vocab)
-
+    return data["questions"]
 
 
-lengths = []
+# ------------------------------------------------
+# 4. Calculate Question Length Statistics
+# ------------------------------------------------
 
-for question in questions:
-    tokens = tokenize(question)
-    lengths.append(len(tokens))
+def get_question_length_stats(questions):
 
-max_length = int(np.percentile(lengths, 95))
+    lengths = [
+        len(tokenize(question))
+        for question in questions
+    ]
 
-print("Average:", np.mean(lengths))
-print("95th percentile:", max_length)
-print("Maximum:", max(lengths))
+    stats = {
+        "average": float(np.mean(lengths)),
+        "percentile_95": int(np.percentile(lengths, 95)),
+        "maximum": max(lengths)
+    }
+
+    return stats
+
+def encode_question(question, vocab):
+
+    tokens = question.lower().replace("?", "").replace(";", "").split()
+
+    encoded = [
+        vocab.get(word, vocab["<UNK>"])
+        for word in tokens
+    ]
+
+    return encoded
+
+
+def pad_sequence(encoded, max_length):
+
+    length = len(encoded)
+
+    if length < max_length:
+        padded = encoded + [0] * (max_length - length)
+
+    elif length > max_length:
+        padded = encoded[:max_length]
+
+    else:
+        padded = encoded
+
+    return padded
+
+
+# ------------------------------------------------
+# 5. Main Execution
+# ------------------------------------------------
+
+if __name__ == "__main__":
+
+    data_path = Path(
+        "/home/elgin-dev/project/VAQ/dataset/"
+        "CLEVR_sample_500_fixed/questions/"
+        "CLEVR_train_questions.json"
+    )
+
+    questions = load_questions(data_path)
+
+    vocab = build_vocab(questions)
+
+    stats = get_question_length_stats(questions)
+
+    print("Vocabulary size:", len(vocab))
+    print("Average question length:", stats["average"])
+    print("95th percentile:", stats["percentile_95"])
+    print("Maximum question length:", stats["maximum"])
